@@ -2,7 +2,7 @@ import * as React from "react";
 import { act } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { DataTable } from "./DataTable";
 import type {
   DataTableColumn,
@@ -102,6 +102,14 @@ function mockMatchMedia({ mobile }: { mobile: boolean }): () => void {
       value: original
     });
   };
+}
+
+function showSurface(container: HTMLElement, surface: "desktop" | "mobile") {
+  const desktopFrame = container.querySelector<HTMLElement>(".rdtg-desktopFrame")!;
+  const mobileFrame = container.querySelector<HTMLElement>(".rdtg-mobileFrame")!;
+  desktopFrame.style.display = surface === "desktop" ? "block" : "none";
+  mobileFrame.style.display = surface === "mobile" ? "block" : "none";
+  fireEvent(window, new Event("resize"));
 }
 
 describe("DataTable", () => {
@@ -412,6 +420,7 @@ describe("DataTable", () => {
   });
 
   it("does not activate mobile cards from nested custom card controls", async () => {
+    onTestFinished(mockMatchMedia({ mobile: true }));
     const user = userEvent.setup();
     const onRowClick = vi.fn();
     const onSelectedIdsChange = vi.fn();
@@ -453,6 +462,32 @@ describe("DataTable", () => {
     firstMobileCard.focus();
     await user.keyboard("[Enter]");
     expect(onRowClick).toHaveBeenCalledWith(rows[0]);
+  });
+
+  it("keeps row actions visible and isolated inside mobile cards", async () => {
+    onTestFinished(mockMatchMedia({ mobile: true }));
+    const user = userEvent.setup();
+    const onRowClick = vi.fn();
+    const { container } = render(
+      <DataTable
+        rows={rows}
+        columns={columns}
+        getRowId={(row) => row.id}
+        onRowClick={onRowClick}
+        renderRowActions={(row) => <button type="button">Open {row.company}</button>}
+      />
+    );
+
+    const mobileFrame = container.querySelector(".rdtg-mobileFrame") as HTMLElement;
+    const action = within(mobileFrame).getByRole("button", { name: "Open Acme Finance" });
+    expect(action.closest(".rdtg-mobileActions")).not.toBeNull();
+
+    await user.click(action);
+    expect(onRowClick).not.toHaveBeenCalled();
+
+    action.focus();
+    await user.keyboard("[Enter]");
+    expect(onRowClick).not.toHaveBeenCalled();
   });
 
   it("exposes grid labels, counts, and virtualized cell positions", () => {
@@ -735,14 +770,12 @@ describe("DataTable", () => {
           }}
         />
       );
-      const desktopFrame = container.querySelector(".rdtg-desktopFrame") as HTMLElement;
-      const mobileFrame = container.querySelector(".rdtg-mobileFrame") as HTMLElement;
-      desktopFrame.style.display = "none";
-      mobileFrame.style.display = "block";
+      expect(screen.getByRole("grid")).toBeInTheDocument();
+      expect(screen.queryByRole("list", { hidden: true })).not.toBeInTheDocument();
 
-      act(() => {
-        window.dispatchEvent(new Event("resize"));
-      });
+      showSurface(container, "mobile");
+      expect(screen.getByRole("list")).toBeInTheDocument();
+      expect(screen.queryByRole("grid", { hidden: true })).not.toBeInTheDocument();
 
       await waitFor(() => {
         expect(onRowsRangeChange.mock.calls.some((call) => call[0].surface === "mobile")).toBe(true);
@@ -769,6 +802,8 @@ describe("DataTable", () => {
     expect(within(desktopFrame).queryByRole("button", { name: "Score" })).not.toBeInTheDocument();
     expect(within(desktopFrame).queryByText("92")).not.toBeInTheDocument();
     expect(within(desktopFrame).getByText("Acme Finance")).toBeInTheDocument();
+    showSurface(container, "mobile");
+    expect(within(mobileFrame).getByText("Acme Finance")).toBeInTheDocument();
     expect(within(mobileFrame).queryByText("Score")).not.toBeInTheDocument();
     expect(within(mobileFrame).queryByText("92")).not.toBeInTheDocument();
   });
@@ -903,10 +938,12 @@ describe("DataTable", () => {
     const desktopCells = Array.from(firstDesktopRow.querySelectorAll<HTMLElement>(".rdtg-cell[data-column-id]"));
     expect(desktopCells.map((cell) => cell.dataset.columnId)).toEqual(["score", "owner", "company"]);
 
+    showSurface(container, "mobile");
     const firstMobileCard = container.querySelector(".rdtg-mobileCard") as HTMLElement;
     const mobileFields = Array.from(firstMobileCard.querySelectorAll<HTMLElement>(".rdtg-mobileField[data-column-id]"));
     expect(mobileFields.map((field) => field.dataset.columnId)).toEqual(["score", "owner", "company"]);
 
+    showSurface(container, "desktop");
     await user.click(screen.getByRole("button", { name: "Use relationship order" }));
 
     expect(screen.getByLabelText("Column order toolbar")).toHaveTextContent("company,owner,score");
@@ -2713,6 +2750,7 @@ describe("DataTable", () => {
   });
 
   it("supports inline editing in the built-in mobile field layout", async () => {
+    onTestFinished(mockMatchMedia({ mobile: true }));
     const user = userEvent.setup();
     const onCellEditCommit = vi.fn();
     const onRowClick = vi.fn();
@@ -2789,6 +2827,7 @@ describe("DataTable", () => {
     const group = screen.getAllByRole("button", { name: /Active accounts/ })[0]!.closest(".rdtg-groupRow");
     expect(group).not.toBeNull();
     expect(within(group as HTMLElement).getByText("2 loaded")).toBeInTheDocument();
+    showSurface(container, "mobile");
     expect(container.querySelector(".rdtg-mobileGroup")).toHaveTextContent("Active accounts");
   });
 
@@ -2866,6 +2905,7 @@ describe("DataTable", () => {
 
     await user.click(screen.getByRole("button", { name: "Active accounts 2" }));
     expect(screen.getByRole("button", { name: "Active accounts 2" })).toHaveAttribute("aria-expanded", "false");
+    showSurface(container, "mobile");
     expect(within(container.querySelector(".rdtg-mobileFrame") as HTMLElement).getByRole("button", { name: "Mobile Active accounts" }))
       .toHaveAttribute("aria-expanded", "false");
   });
@@ -3011,6 +3051,7 @@ describe("DataTable", () => {
   });
 
   it("keeps grouped and selected state available in the mobile representation", () => {
+    onTestFinished(mockMatchMedia({ mobile: true }));
     const { container } = render(
       <DataTable
         rows={rows}
@@ -3037,5 +3078,206 @@ describe("DataTable", () => {
     expect(within(mobileFrame as HTMLElement).getByRole("button", { name: /Active accounts/ })).toHaveAttribute("aria-expanded", "true");
     expect(within(mobileFrame as HTMLElement).getByRole("checkbox", { name: "Select row 1" })).toBeChecked();
     expect(within(mobileFrame as HTMLElement).getByText("Acme Finance")).toBeInTheDocument();
+  });
+
+  it("moves lower-priority columns into expandable responsive row details", async () => {
+    const user = userEvent.setup();
+    const responsiveColumns: Array<DataTableColumn<Row>> = [
+      {
+        id: "company",
+        header: "Company",
+        width: "160px",
+        responsiveMode: "always",
+        renderCell: (row) => row.company
+      },
+      {
+        id: "score",
+        header: "Score",
+        width: "120px",
+        responsivePriority: 10,
+        renderCell: (row) => row.score
+      },
+      {
+        id: "owner",
+        header: "Owner",
+        detailLabel: "Account owner",
+        width: "140px",
+        responsivePriority: 20,
+        renderCell: (row) => row.owner
+      }
+    ];
+    const { container } = render(
+      <DataTable
+        rows={rows}
+        columns={responsiveColumns}
+        getRowId={(row) => row.id}
+        ariaLabel="Responsive accounts"
+        responsiveRows
+      />
+    );
+    const desktopFrame = container.querySelector(".rdtg-desktopFrame") as HTMLElement;
+    mockClientRect(desktopFrame, { left: 0, width: 260 });
+    fireEvent(window, new Event("resize"));
+
+    await waitFor(() => expect(within(desktopFrame).getAllByRole("button", { name: "Expand row details" })).toHaveLength(2));
+    expect(within(desktopFrame).queryByRole("columnheader", { name: "Score" })).not.toBeInTheDocument();
+    expect(within(desktopFrame).queryByRole("columnheader", { name: "Owner" })).not.toBeInTheDocument();
+    expect(screen.getByRole("grid", { name: "Responsive accounts" })).toHaveAttribute("aria-colcount", "2");
+
+    await user.click(within(desktopFrame).getAllByRole("button", { name: "Expand row details" })[0]!);
+    const details = within(desktopFrame).getByRole("region", { name: "Additional row details" });
+    expect(within(details).getByText("Score")).toBeInTheDocument();
+    expect(within(details).getByText("92")).toBeInTheDocument();
+    expect(within(details).getByText("Account owner")).toBeInTheDocument();
+    expect(within(details).getByText("Nandi")).toBeInTheDocument();
+    expect(within(desktopFrame).getAllByRole("button", { name: "Collapse row details" })[0]).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("supports row activation, multiple expansion, and interactive-control isolation", async () => {
+    const user = userEvent.setup();
+    const onRowClick = vi.fn();
+    const responsiveColumns: Array<DataTableColumn<Row>> = [
+      {
+        id: "company",
+        header: "Company",
+        width: "160px",
+        responsiveMode: "always",
+        renderCell: (row) => <button type="button">Contact {row.company}</button>
+      },
+      {
+        id: "owner",
+        header: "Owner",
+        width: "160px",
+        responsiveMode: "detail-only",
+        renderCell: (row) => row.owner
+      }
+    ];
+    const { container } = render(
+      <DataTable
+        rows={rows}
+        columns={responsiveColumns}
+        getRowId={(row) => row.id}
+        onRowClick={onRowClick}
+        responsiveRows={{ expansionMode: "multiple" }}
+      />
+    );
+    const desktopFrame = container.querySelector(".rdtg-desktopFrame") as HTMLElement;
+    mockClientRect(desktopFrame, { left: 0, width: 420 });
+    fireEvent(window, new Event("resize"));
+
+    await user.click(within(desktopFrame).getByRole("button", { name: "Contact Acme Finance" }));
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(within(desktopFrame).queryByRole("region", { name: "Additional row details" })).not.toBeInTheDocument();
+
+    const tableRows = within(desktopFrame).getAllByRole("row").filter((row) => row.classList.contains("rdtg-row"));
+    await user.click(tableRows[0]!);
+    await user.click(tableRows[1]!);
+    expect(onRowClick).toHaveBeenCalledTimes(2);
+    expect(within(desktopFrame).getAllByRole("region", { name: "Additional row details" })).toHaveLength(2);
+  });
+
+  it("supports controlled single-row expansion", async () => {
+    const user = userEvent.setup();
+    const responsiveColumns: Array<DataTableColumn<Row>> = [
+      {
+        id: "company",
+        header: "Company",
+        width: "160px",
+        responsiveMode: "always",
+        renderCell: (row) => row.company
+      },
+      {
+        id: "owner",
+        header: "Owner",
+        width: "160px",
+        responsiveMode: "detail-only",
+        renderCell: (row) => row.owner
+      }
+    ];
+
+    function ControlledTable() {
+      const [expandedRowIds, setExpandedRowIds] = React.useState<Array<string>>(["1"]);
+      return (
+        <DataTable
+          rows={rows}
+          columns={responsiveColumns}
+          getRowId={(row) => row.id}
+          responsiveRows={{ expansionMode: "single" }}
+          expandedRowIds={expandedRowIds}
+          onExpandedRowIdsChange={setExpandedRowIds}
+        />
+      );
+    }
+
+    const { container } = render(<ControlledTable />);
+    const desktopFrame = container.querySelector(".rdtg-desktopFrame") as HTMLElement;
+    mockClientRect(desktopFrame, { left: 0, width: 420 });
+    fireEvent(window, new Event("resize"));
+
+    await waitFor(() => expect(within(desktopFrame).getByText("Nandi")).toBeInTheDocument());
+    await user.click(within(desktopFrame).getAllByRole("button", { name: "Expand row details" })[0]!);
+
+    expect(within(desktopFrame).queryByText("Nandi")).not.toBeInTheDocument();
+    expect(within(desktopFrame).getByText("Karel")).toBeInTheDocument();
+    expect(within(desktopFrame).getAllByRole("region", { name: "Additional row details" })).toHaveLength(1);
+  });
+
+  it("prunes expanded row ids when their rows are removed", async () => {
+    const onExpandedRowIdsChange = vi.fn();
+    const responsiveColumns: Array<DataTableColumn<Row>> = [
+      { ...columns[0]!, responsiveMode: "always", width: "160px" },
+      { ...columns[1]!, responsiveMode: "detail-only" }
+    ];
+    const { container, rerender } = render(
+      <DataTable
+        rows={rows}
+        columns={responsiveColumns}
+        getRowId={(row) => row.id}
+        defaultExpandedRowIds={["1", "2"]}
+        onExpandedRowIdsChange={onExpandedRowIdsChange}
+        responsiveRows
+      />
+    );
+    const desktopFrame = container.querySelector(".rdtg-desktopFrame") as HTMLElement;
+    mockClientRect(desktopFrame, { left: 0, width: 420 });
+    fireEvent(window, new Event("resize"));
+
+    await waitFor(() => expect(within(desktopFrame).getAllByRole("region", { name: "Additional row details" })).toHaveLength(2));
+    rerender(
+      <DataTable
+        rows={[rows[0]!]}
+        columns={responsiveColumns}
+        getRowId={(row) => row.id}
+        defaultExpandedRowIds={["1", "2"]}
+        onExpandedRowIdsChange={onExpandedRowIdsChange}
+        responsiveRows
+      />
+    );
+
+    await waitFor(() => expect(onExpandedRowIdsChange).toHaveBeenLastCalledWith(["1"]));
+    expect(within(desktopFrame).getAllByRole("region", { name: "Additional row details" })).toHaveLength(1);
+  });
+
+  it("keeps manually hidden columns out of responsive details", async () => {
+    const responsiveColumns: Array<DataTableColumn<Row>> = [
+      { ...columns[0]!, responsiveMode: "always", width: "160px" },
+      { ...columns[1]!, responsiveMode: "detail-only", detailLabel: "Hidden score" }
+    ];
+    const { container } = render(
+      <DataTable
+        rows={rows}
+        columns={responsiveColumns}
+        getRowId={(row) => row.id}
+        columnVisibility={{ score: false }}
+        responsiveRows
+      />
+    );
+    const desktopFrame = container.querySelector(".rdtg-desktopFrame") as HTMLElement;
+    mockClientRect(desktopFrame, { left: 0, width: 280 });
+    fireEvent(window, new Event("resize"));
+
+    await waitFor(() => expect(within(desktopFrame).queryByRole("button", { name: "Expand row details" })).not.toBeInTheDocument());
+    expect(within(desktopFrame).queryByText("Hidden score")).not.toBeInTheDocument();
+    expect(within(desktopFrame).queryByText("92")).not.toBeInTheDocument();
   });
 });

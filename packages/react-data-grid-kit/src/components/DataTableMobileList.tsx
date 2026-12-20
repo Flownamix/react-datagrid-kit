@@ -21,6 +21,7 @@ import { DataTableLoadMoreMobileItem } from "./DataTableLoadMoreItem";
 import { eventStartedInInteractiveElement, keyboardEventStartedInChild } from "../utils/interactiveEvents";
 
 export interface DataTableMobileListProps<T> {
+  active: boolean;
   visibleItems: Array<DataTableVisibleItem<T>>;
   contentMotionKey: string;
   mobileHeight: number;
@@ -29,6 +30,7 @@ export interface DataTableMobileListProps<T> {
   overscan: number;
   mobileFrameRef?: React.MutableRefObject<HTMLDivElement | null>;
   renderCard?: (row: T) => React.ReactNode;
+  renderRowActions?: DataTableProps<T>["renderRowActions"];
   columns: Array<DataTableColumn<T>>;
   icons: DataTableIcons;
   editing: DataTableEditingApi<T>;
@@ -61,6 +63,7 @@ export interface DataTableMobileListProps<T> {
 }
 
 export function DataTableMobileList<T>({
+  active,
   visibleItems,
   contentMotionKey,
   mobileHeight,
@@ -69,6 +72,7 @@ export function DataTableMobileList<T>({
   overscan,
   mobileFrameRef,
   renderCard,
+  renderRowActions,
   columns,
   icons,
   editing,
@@ -140,6 +144,11 @@ export function DataTableMobileList<T>({
     onVirtualItemsChange?.(renderedVirtualItems);
   }, [onVirtualItemsChange, renderedVirtualItems, renderedVirtualItemsKey]);
 
+  // Both frames stay mounted so the resize observer can detect a layout switch.
+  if (!active) {
+    return <div ref={setFrameRef} className="rdtg-mobileFrame" />;
+  }
+
   return (
     <div
       ref={setFrameRef}
@@ -177,6 +186,7 @@ export function DataTableMobileList<T>({
                 <MobileVisibleItem
                   item={item}
                   renderCard={renderCard}
+                  renderRowActions={renderRowActions}
                   columns={columns}
                   icons={icons}
                   editing={editing}
@@ -204,6 +214,7 @@ export function DataTableMobileList<T>({
 interface MobileVisibleItemProps<T> {
   item: DataTableVisibleItem<T>;
   renderCard?: (row: T) => React.ReactNode;
+  renderRowActions?: DataTableProps<T>["renderRowActions"];
   columns: Array<DataTableColumn<T>>;
   icons: DataTableIcons;
   editing: DataTableEditingApi<T>;
@@ -227,6 +238,7 @@ interface MobileVisibleItemProps<T> {
 function MobileVisibleItem<T>({
   item,
   renderCard,
+  renderRowActions,
   columns,
   icons,
   editing,
@@ -318,6 +330,11 @@ function MobileVisibleItem<T>({
                       />
                     ))
                 )}
+                {renderRowActions ? (
+                  <div className="rdtg-mobileActions" onClick={(event) => event.stopPropagation()}>
+                    {renderRowActions(row)}
+                  </div>
+                ) : null}
               </article>
             );
 }
