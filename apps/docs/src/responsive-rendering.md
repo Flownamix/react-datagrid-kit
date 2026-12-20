@@ -1,6 +1,6 @@
 # Responsive Rendering
 
-`DataTable` renders a desktop grid and a virtualized mobile list from the same modeled data. Desktop uses grid roles, sticky headers, virtualization, pinned columns, resize handles, and keyboard cell navigation. Mobile uses list semantics with either built-in fields or app-owned cards.
+`DataTable` mounts only the active layout, either a desktop grid or a virtualized mobile list. Both use the same data and selection state. Keep any state that must survive a layout switch outside custom cell and card components. Desktop uses grid roles, sticky headers, virtualization, pinned columns, resize handles, and keyboard cell navigation. Mobile uses list semantics with either built-in fields or app-owned cards.
 
 ## Expandable Responsive Rows
 

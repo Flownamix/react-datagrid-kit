@@ -417,94 +417,97 @@ export function DataTable<T>(props: DataTableProps<T>): React.ReactElement {
         </div>
       ) : null}
       <div ref={setDesktopFrame} className="rdtg-desktopFrame">
-        <div
-          className={cx("rdtg-table", tableClassName)}
-          role="grid"
-          tabIndex={0}
-          aria-label={ariaLabel}
-          aria-labelledby={ariaLabelledBy}
-          aria-rowcount={ariaRowCount}
-          aria-colcount={totalColumnCount}
-          onFocus={(event) => {
-            if (event.target === event.currentTarget) {
-              keyboardNavigation.focusInitialCell(event.currentTarget);
-            }
-          }}
-          onKeyDownCapture={keyboardNavigation.onGridKeyDown}
-          style={{
-            minWidth: responsiveEnabled ? "100%" : minWidth
-          } as React.CSSProperties}
-        >
-          <DataTableHeader
-            columns={summaryColumns}
-            icons={mergedIcons}
-            hasExpander={hasExpander}
-            selectable={selectable}
-            hasActions={hasActions}
-            totalColumnCount={totalColumnCount}
-            template={template}
-            sort={currentSort}
-            manualSorting={manualSorting}
-            filters={currentFilters}
-            columnSizing={currentColumnSizing}
-            pinned={pinned}
-            enableColumnReordering={enableColumnReordering}
-            onColumnSizingChange={handleColumnSizingChange}
-            onColumnReorder={handleColumnReorder}
-            onSortChange={(column) => handleSortChange(nextSort(column, currentSort))}
-            onFilterChange={handleFilterChange}
-            onFilterClear={handleFilterClear}
-            allSelected={allVisibleSelected}
-            partiallySelected={someVisibleSelected}
-            selectionMutable={selectionMutable}
-            onSelectAll={handleSelectAll}
-          />
-          <DataTableDesktopBody
-            columns={summaryColumns}
-            detailColumns={detailColumns}
-            contentMotionKey={contentMotionKey}
-            collapsedGroupIds={normalizedCollapsedIds}
-            emptyLabel={emptyLabel}
-            emptyState={emptyState}
-            error={Boolean(error)}
-            errorLabel={errorLabel}
-            errorState={errorState}
-            getRowCanSelect={getRowCanSelect}
-            hasActions={hasActions}
-            hasExpander={hasExpander}
-            expandedRowIds={expandedRowIdSet}
-            icons={mergedIcons}
-            editing={editing}
-            totalColumnCount={totalColumnCount}
-            rowIndexOffset={groups ? 0 : normalizedRowIndexOffset}
-            loading={Boolean(loading)}
-            loadingLabel={loadingLabel}
-            loadingState={loadingState}
-            motion={motion}
-            onGroupToggle={handleGroupToggle}
-            onRowClick={onRowClick}
-            onRowContextMenu={onRowContextMenu}
-            onExpandedChange={handleExpandedChange}
-            onSelectedChange={handleRowSelection}
-            pinned={pinned}
-            renderGroupHeader={renderGroupHeader}
-            renderLoadMore={serverVirtualization?.renderLoadMore}
-            renderRowActions={renderRowActions}
-            renderResponsiveDetails={responsiveConfig?.renderDetails}
-            rowAriaLabel={rowAriaLabel}
-            selectedIds={selectedSet}
-            selectable={selectable}
-            selectionMutable={selectionMutable}
-            showEmpty={showEmpty}
-            template={template}
-            totalSize={totalSize}
-            measureElement={measureElement}
-            visibleItems={visibleItems}
-            virtualItems={renderedVirtualItems}
-          />
-        </div>
+        {activeSurface === "desktop" && (
+          <div
+            className={cx("rdtg-table", tableClassName)}
+            role="grid"
+            tabIndex={0}
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabelledBy}
+            aria-rowcount={ariaRowCount}
+            aria-colcount={totalColumnCount}
+            onFocus={(event) => {
+              if (event.target === event.currentTarget) {
+                keyboardNavigation.focusInitialCell(event.currentTarget);
+              }
+            }}
+            onKeyDownCapture={keyboardNavigation.onGridKeyDown}
+            style={{
+              minWidth: responsiveEnabled ? "100%" : minWidth
+            } as React.CSSProperties}
+          >
+            <DataTableHeader
+              columns={summaryColumns}
+              icons={mergedIcons}
+              hasExpander={hasExpander}
+              selectable={selectable}
+              hasActions={hasActions}
+              totalColumnCount={totalColumnCount}
+              template={template}
+              sort={currentSort}
+              manualSorting={manualSorting}
+              filters={currentFilters}
+              columnSizing={currentColumnSizing}
+              pinned={pinned}
+              enableColumnReordering={enableColumnReordering}
+              onColumnSizingChange={handleColumnSizingChange}
+              onColumnReorder={handleColumnReorder}
+              onSortChange={(column) => handleSortChange(nextSort(column, currentSort))}
+              onFilterChange={handleFilterChange}
+              onFilterClear={handleFilterClear}
+              allSelected={allVisibleSelected}
+              partiallySelected={someVisibleSelected}
+              selectionMutable={selectionMutable}
+              onSelectAll={handleSelectAll}
+            />
+            <DataTableDesktopBody
+              columns={summaryColumns}
+              detailColumns={detailColumns}
+              contentMotionKey={contentMotionKey}
+              collapsedGroupIds={normalizedCollapsedIds}
+              emptyLabel={emptyLabel}
+              emptyState={emptyState}
+              error={Boolean(error)}
+              errorLabel={errorLabel}
+              errorState={errorState}
+              getRowCanSelect={getRowCanSelect}
+              hasActions={hasActions}
+              hasExpander={hasExpander}
+              expandedRowIds={expandedRowIdSet}
+              icons={mergedIcons}
+              editing={editing}
+              totalColumnCount={totalColumnCount}
+              rowIndexOffset={groups ? 0 : normalizedRowIndexOffset}
+              loading={Boolean(loading)}
+              loadingLabel={loadingLabel}
+              loadingState={loadingState}
+              motion={motion}
+              onGroupToggle={handleGroupToggle}
+              onRowClick={onRowClick}
+              onRowContextMenu={onRowContextMenu}
+              onExpandedChange={handleExpandedChange}
+              onSelectedChange={handleRowSelection}
+              pinned={pinned}
+              renderGroupHeader={renderGroupHeader}
+              renderLoadMore={serverVirtualization?.renderLoadMore}
+              renderRowActions={renderRowActions}
+              renderResponsiveDetails={responsiveConfig?.renderDetails}
+              rowAriaLabel={rowAriaLabel}
+              selectedIds={selectedSet}
+              selectable={selectable}
+              selectionMutable={selectionMutable}
+              showEmpty={showEmpty}
+              template={template}
+              totalSize={totalSize}
+              measureElement={measureElement}
+              visibleItems={visibleItems}
+              virtualItems={renderedVirtualItems}
+            />
+          </div>
+        )}
       </div>
       <DataTableMobileList
+        active={activeSurface === "mobile"}
         visibleItems={visibleItems}
         contentMotionKey={contentMotionKey}
         mobileHeight={mobileHeight}

@@ -21,6 +21,7 @@ import { DataTableLoadMoreMobileItem } from "./DataTableLoadMoreItem";
 import { eventStartedInInteractiveElement, keyboardEventStartedInChild } from "../utils/interactiveEvents";
 
 export interface DataTableMobileListProps<T> {
+  active: boolean;
   visibleItems: Array<DataTableVisibleItem<T>>;
   contentMotionKey: string;
   mobileHeight: number;
@@ -62,6 +63,7 @@ export interface DataTableMobileListProps<T> {
 }
 
 export function DataTableMobileList<T>({
+  active,
   visibleItems,
   contentMotionKey,
   mobileHeight,
@@ -141,6 +143,11 @@ export function DataTableMobileList<T>({
     notifiedVirtualItemsKeyRef.current = renderedVirtualItemsKey;
     onVirtualItemsChange?.(renderedVirtualItems);
   }, [onVirtualItemsChange, renderedVirtualItems, renderedVirtualItemsKey]);
+
+  // Both frames stay mounted so the resize observer can detect a layout switch.
+  if (!active) {
+    return <div ref={setFrameRef} className="rdtg-mobileFrame" />;
+  }
 
   return (
     <div
